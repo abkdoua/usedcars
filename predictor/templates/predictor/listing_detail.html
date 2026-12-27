@@ -1,0 +1,22 @@
+
+{% extends 'predictor/base.html' %}
+{% block title %}{{ listing }} | UsedCar AI{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'predictor:marketplace' %}">← Back to marketplace</a>
+<div class="detail-grid">
+  <div class="detail-gallery">
+    {% with cover=photos|first %}<div class="detail-photo" id="main-car-photo">{% if listing.image %}<img src="{{ listing.image.url }}" alt="{{ listing }}">{% elif cover %}<img src="{{ cover.image.url }}" alt="{{ listing }}">{% elif listing.image_url %}<img src="{{ listing.image_url }}" alt="{{ listing }}">{% else %}<span>🚘</span>{% endif %}</div>{% endwith %}
+    {% if photos|length > 1 or listing.image and photos %}<div class="gallery-thumbnails">{% if listing.image %}<button type="button" class="gallery-thumb active" data-photo="{{ listing.image.url }}" aria-label="Show cover image"><img src="{{ listing.image.url }}" alt="Cover thumbnail"></button>{% endif %}{% for photo in photos %}<button type="button" class="gallery-thumb {% if forloop.first and not listing.image %}active{% endif %}" data-photo="{{ photo.image.url }}" aria-label="Show car photo {{ forloop.counter }}"><img src="{{ photo.image.url }}" alt="Thumbnail {{ forloop.counter }}"></button>{% endfor %}</div>{% endif %}
+  </div>
+  <section class="detail-panel">
+    <p class="eyebrow">USED CAR LISTING</p><h1>{{ listing }}</h1><p class="detail-price">{{ listing.price|floatformat:0 }} TND</p>
+    <div class="spec-grid"><div><small>Mileage</small><b>{{ listing.mileage }} km</b></div><div><small>Fuel</small><b>{{ listing.fuel_type }}</b></div><div><small>Transmission</small><b>{{ listing.transmission|default:'Not specified' }}</b></div><div><small>Condition</small><b>{{ listing.get_condition_display }}</b></div><div><small>Location</small><b>{{ listing.location|default:'Not specified' }}</b></div><div><small>Seller</small><b>{{ listing.seller.username }}</b></div></div>
+    <h3>Description</h3><p>{{ listing.description|default:'No description provided.'|linebreaksbr }}</p>
+    {% if user.is_authenticated and user != listing.seller %}
+      <div class="contact-panel"><h3>Interested in this car?</h3><p class="muted">Send the seller a private message to ask questions or arrange a viewing.</p><form method="post" action="{% url 'predictor:contact_seller' listing.pk %}">{% csrf_token %}<textarea name="message" rows="4" maxlength="4000" required placeholder="Hello, is this car still available?"></textarea><button class="button" type="submit">Contact seller</button></form></div>
+    {% elif not user.is_authenticated %}<p class="muted">Please <a href="{% url 'predictor:login' %}?next={{ request.path|urlencode }}">log in</a> to contact the seller.</p>{% endif %}
+    {% if user == listing.seller %}<div class="actions"><a class="button" href="{% url 'predictor:listing_edit' listing.pk %}">Edit listing</a><a class="button danger" href="{% url 'predictor:listing_delete' listing.pk %}">Delete</a></div>{% endif %}
+  </section>
+</div>
+<script>document.querySelectorAll('.gallery-thumb').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.gallery-thumb').forEach(item=>item.classList.remove('active'));button.classList.add('active');const image=document.querySelector('#main-car-photo img');if(image)image.src=button.dataset.photo;}));</script>
+{% endblock %}

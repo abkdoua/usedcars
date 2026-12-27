@@ -1,0 +1,119 @@
+{% extends 'predictor/base.html' %}
+
+{% block title %}{{ page_title }} | UsedCar AI{% endblock %}
+
+{% block content %}
+<section class="form-panel">
+    <p class="eyebrow">MARKETPLACE</p>
+    <h1>{{ page_title }}</h1>
+    <p>Share accurate details to help buyers find your car.</p>
+
+    <form method="post" enctype="multipart/form-data" class="data-form" id="listing-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+
+                {% if field.help_text %}
+                    <small>{{ field.help_text }}</small>
+                {% endif %}
+
+                {% for error in field.errors %}
+                    <small class="error">{{ error }}</small>
+                {% endfor %}
+
+                {% if field.name == 'image' %}
+                    <div id="cover-preview" class="photo-preview">
+                        {% if form.instance.image %}
+                            <img src="{{ form.instance.image.url }}" alt="Current cover image">
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="field photo-upload">
+            <label for="id_photos">Additional car photos</label>
+            {{ photos_form.photos }}
+
+            {% if photos_form.photos.help_text %}
+                <small>{{ photos_form.photos.help_text }}</small>
+            {% endif %}
+
+            {% for error in photos_form.photos.errors %}
+                <small class="error">{{ error }}</small>
+            {% endfor %}
+
+            <div id="photo-preview" class="photo-preview"></div>
+        </div>
+
+        {% if photos %}
+            <div class="field">
+                <label>Manage current gallery photos</label>
+                <p class="muted">
+                    The cover image is shown first. If there is none, the selected gallery photo is used.
+                </p>
+                <div class="manage-photo-grid">
+                    {% for photo in photos %}
+                        <div class="manage-photo">
+                            <img src="{{ photo.image.url }}" alt="Car photo {{ forloop.counter }}">
+                            <label>
+                                <input type="radio" name="cover_photo" value="{{ photo.pk }}"
+                                       {% if photo.is_cover %}checked{% endif %}>
+                                Use as main gallery photo
+                            </label>
+                            <label>
+                                <input type="checkbox" name="delete_photos" value="{{ photo.pk }}">
+                                Remove photo
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <button class="button" type="submit">Save listing</button>
+    </form>
+</section>
+
+<script>
+(() => {
+    const coverInput = document.getElementById('id_image');
+    const coverPreview = document.getElementById('cover-preview');
+
+    if (coverInput && coverPreview) {
+        coverInput.addEventListener('change', () => {
+            coverPreview.innerHTML = '';
+            const file = coverInput.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const img = document.createElement('img');
+            img.alt = 'Cover image preview';
+            img.src = URL.createObjectURL(file);
+            coverPreview.appendChild(img);
+        });
+    }
+
+    const photosInput = document.getElementById('id_photos');
+    const photosPreview = document.getElementById('photo-preview');
+
+    if (photosInput && photosPreview) {
+        photosInput.addEventListener('change', () => {
+            photosPreview.innerHTML = '';
+            Array.from(photosInput.files).forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const img = document.createElement('img');
+                img.alt = file.name;
+                img.src = URL.createObjectURL(file);
+                photosPreview.appendChild(img);
+            });
+        });
+    }
+})();
+</script>
+{% endblock %}

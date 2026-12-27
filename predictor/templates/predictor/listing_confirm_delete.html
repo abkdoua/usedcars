@@ -1,0 +1,1 @@
+{% extends 'predictor/base.html' %}{% block content %}<section class="form-panel"><h1>Delete this listing?</h1><p>This will permanently remove <b>{{ listing }}</b>.</p><form method="post">{% csrf_token %}<button class="button danger">Yes, delete</button> <a class="button secondary" href="{{ listing.get_absolute_url }}">Cancel</a></form></section>{% endblock %}
